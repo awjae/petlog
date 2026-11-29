@@ -133,7 +133,10 @@ export class AuthController {
     return { message: '토큰 갱신 성공' };
   }
 
-  @Post('logout')
+  // refresh 쿠키는 Path=/api/auth/refresh라서 브라우저가 /api/auth/logout에는 보내지 않는다. 그 경로
+  // 아래에서 받아야 서버가 토큰을 읽어 폐기할 수 있다. 'logout'은 배포 전에 열어 둔 화면을 위해
+  // 남긴다(쿠키 삭제만 된다). 쿠키 Path를 넓히면 기존 세션에 같은 이름의 쿠키가 둘 생긴다.
+  @Post(['refresh/logout', 'logout'])
   @HttpCode(200)
   @ApiOperation({ summary: '로그아웃 — 쿠키 삭제 및 Refresh Token 폐기' })
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {

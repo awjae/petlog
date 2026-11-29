@@ -65,7 +65,7 @@ export async function loginUser(payload: LoginPayload): Promise<LoginResponse> {
 }
 
 export async function logoutUser(): Promise<void> {
-  await postJson('/api/auth/logout', {});
+  await postJson('/api/auth/refresh/logout', {});
 }
 
 export async function withdrawAccount(password: string): Promise<WithdrawResponse> {

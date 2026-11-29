@@ -34,6 +34,7 @@ import styles from './page.module.css';
 import { useSendTestPushNotification } from '@/features/notification/hooks/useSendTestPushNotification';
 import { useNotificationPreference } from '@/features/notification/hooks/useNotificationPreference';
 import { useMarketingConsent } from '@/features/consent/hooks/useMarketingConsent';
+import { useUnregisterPushToken } from '@/features/notification/hooks/useUnregisterPushToken';
 
 const MODE_ICON: Record<ThemeMode, LucideIcon> = {
   system: Monitor,
@@ -66,8 +67,13 @@ export default function SettingsPage() {
     updateMarketingConsent,
   } = useMarketingConsent();
 
+  const unregisterPushToken = useUnregisterPushToken();
+
   async function handleLogout() {
-    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+    await unregisterPushToken(); // 인증이 필요하므로 로그아웃보다 먼저 한다
+    await fetch('/api/auth/refresh/logout', { method: 'POST', credentials: 'include' }).catch(
+      () => {},
+    );
     useSelectedPetStore.getState().reset();
     await client.clearStore();
     router.push('/login');
