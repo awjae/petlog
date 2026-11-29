@@ -478,3 +478,39 @@ describe('NotificationService 주간 요약', () => {
     expect(push.send).not.toHaveBeenCalled();
   });
 });
+
+describe('NotificationService 푸시 발송 실패', () => {
+  const visit = (id: string) => ({
+    id,
+    hospitalName: '튼튼동물병원',
+    pet: { id: `pet-${id}`, name: '초코', userId: `user-${id}`, deletedAt: null },
+  });
+
+  it('한 기기의 발송이 실패해도 다음 사용자에게 보내고, 없어진 토큰은 지운다', async () => {
+    const prisma = {
+      appointment: { findMany: jest.fn().mockResolvedValue([visit('1'), visit('2')]) },
+      notificationPreference: { findUnique: jest.fn().mockResolvedValue(null) },
+      notification: { findFirst: jest.fn().mockResolvedValue(null), create: jest.fn() },
+      pushToken: {
+        findMany: jest.fn(({ where }) => Promise.resolve([{ token: `token-${where.userId}` }])),
+        deleteMany: jest.fn(),
+      },
+    };
+    const send = jest
+      .fn()
+      .mockRejectedValueOnce(
+        Object.assign(new Error('gone'), { code: 'messaging/registration-token-not-registered' }),
+      )
+      .mockResolvedValue(undefined);
+    const service = new NotificationService(
+      prisma as unknown as PrismaService,
+      { send } as unknown as PushSender,
+    );
+
+    await service.scanAndSendAppointmentReminder();
+
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(prisma.pushToken.deleteMany).toHaveBeenCalledTimes(1);
+    expect(prisma.pushToken.deleteMany).toHaveBeenCalledWith({ where: { token: 'token-user-1' } });
+  });
+});

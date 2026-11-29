@@ -538,10 +538,20 @@ export class NotificationService {
       },
     });
 
+    // 발송 실패를 던지면 스캔 루프가 중단돼 뒤의 사용자와 뒤의 스캔까지 알림을 못 받는다.
     await Promise.all(
-      tokens.map((pushToken) =>
-        this.pushSender.send(pushToken.token, params.title, params.body, { path: params.path }),
-      ),
+      tokens.map(async ({ token }) => {
+        try {
+          await this.pushSender.send(token, params.title, params.body, { path: params.path });
+        } catch (error) {
+          this.logger.warn(`푸시 발송 실패 (userId=${params.userId}): ${String(error)}`);
+          // 앱을 지웠거나 교체된 토큰은 다시 성공하지 않으므로 지운다.
+          const { code } = error as { code?: string };
+          if (code === 'messaging/registration-token-not-registered') {
+            await this.prisma.pushToken.deleteMany({ where: { token } });
+          }
+        }
+      }),
     );
   }
 }
