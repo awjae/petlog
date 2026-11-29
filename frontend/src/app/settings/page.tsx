@@ -67,7 +67,9 @@ export default function SettingsPage() {
   } = useMarketingConsent();
 
   async function handleLogout() {
-    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+    await fetch('/api/auth/refresh/logout', { method: 'POST', credentials: 'include' }).catch(
+      () => {},
+    );
     useSelectedPetStore.getState().reset();
     await client.clearStore();
     router.push('/login');
