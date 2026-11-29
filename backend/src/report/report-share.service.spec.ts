@@ -244,7 +244,11 @@ describe('ReportShareService', () => {
       periodStart: new Date('2026-06-01'),
       periodEnd: new Date('2026-06-30'),
       createdAt: new Date('2026-07-01'),
-      pet: { name: 'Choco' },
+      pet: {
+        name: 'Choco',
+        deletedAt: null,
+        user: { deletionRequestedAt: null, anonymizedAt: null },
+      },
     };
 
     it('이 메서드는 ReportService.assertOwnership을 호출하지 않는다', async () => {
@@ -273,6 +277,21 @@ describe('ReportShareService', () => {
       const result = await service.getPublicReport('deactivated-token');
 
       expect(result).toBeNull();
+    });
+
+    it.each([
+      ['삭제한 반려동물', { deletedAt: new Date() }, {}],
+      ['탈퇴 요청한 계정', {}, { deletionRequestedAt: new Date() }],
+      ['익명화한 계정', {}, { anonymizedAt: new Date() }],
+    ])('%s의 리포트는 공유가 켜져 있어도 null을 반환한다', async (_, petPatch, userPatch) => {
+      const pet = { ...baseReport.pet, ...petPatch };
+      prisma.reportShare.findUnique.mockResolvedValue({
+        isActive: true,
+        includeConcerns: true,
+        report: { ...baseReport, pet: { ...pet, user: { ...pet.user, ...userPatch } } },
+      });
+
+      expect(await service.getPublicReport('active-token')).toBeNull();
     });
 
     it('includeConcerns=true면 concerns를 포함해 반환한다', async () => {
