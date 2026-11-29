@@ -17,6 +17,11 @@ export class NotificationResolver {
   }
 
   @Mutation(() => Boolean)
+  unregisterPushToken(@CurrentUser() user: AuthUser, @Args('token') token: string) {
+    return this.notificationService.unregisterPushToken(user.id, token);
+  }
+
+  @Mutation(() => Boolean)
   sendTestPushNotification(@CurrentUser() user: AuthUser) {
     return this.notificationService.sendTestPush(user.id);
   }
