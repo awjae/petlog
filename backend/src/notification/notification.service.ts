@@ -101,6 +101,12 @@ export class NotificationService {
     return true;
   }
 
+  // 로그아웃한 기기에 알림이 계속 가지 않게 한다. 남의 토큰은 지울 수 없도록 userId를 함께 건다.
+  async unregisterPushToken(userId: string, token: string): Promise<boolean> {
+    await this.prisma.pushToken.deleteMany({ where: { userId, token } });
+    return true;
+  }
+
   // 스케줄러 로직과 무관한 수동 테스트 트리거. Notification 테이블에 로그를 남기지 않는다 —
   // 중복 발송 방지 이력(scanAndSend*)과 섞이면 안 되므로 완전히 별도 경로로 유지한다.
   async sendTestPush(userId: string): Promise<boolean> {
