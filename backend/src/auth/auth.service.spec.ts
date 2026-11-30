@@ -1,4 +1,4 @@
-import { ConflictException, GoneException, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, GoneException, Logger, UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
@@ -298,6 +298,29 @@ describe('AuthService', () => {
     it('30일을 초과해도 음수가 아니라 0을 반환한다', () => {
       const requestedAt = new Date(Date.now() - 45 * DAY_MS);
       expect(service.getDeletionRemainingDays(requestedAt)).toBe(0);
+    });
+  });
+
+  describe('revokeOnLogout', () => {
+    it('폐기에 실패하면 던지지 않고 로그를 남긴다', async () => {
+      jwtService.verify.mockReturnValue({ sub: USER_ID });
+      prisma.refreshToken.updateMany.mockRejectedValue(new Error('db down'));
+      const logError = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+
+      await expect(service.revokeOnLogout('token')).resolves.toBeUndefined();
+
+      expect(logError).toHaveBeenCalled();
+      logError.mockRestore();
+    });
+
+    it('만료된 토큰이면 폐기를 시도하지 않는다', async () => {
+      jwtService.verify.mockImplementation(() => {
+        throw new Error('expired');
+      });
+
+      await service.revokeOnLogout('token');
+
+      expect(prisma.refreshToken.updateMany).not.toHaveBeenCalled();
     });
   });
 });
