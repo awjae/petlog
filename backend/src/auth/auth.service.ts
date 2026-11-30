@@ -110,6 +110,27 @@ export class AuthService {
     });
   }
 
+  // 로그아웃은 어떤 경우에도 쿠키 삭제까지 가야 하므로 던지지 않는다. 만료·위조 토큰은 폐기할 것이
+  // 없지만, 폐기 실패는 토큰이 살아남는다는 뜻이라 남긴다.
+  async revokeOnLogout(token: string): Promise<void> {
+    let userId: string;
+    try {
+      userId = this.verifyRefreshToken(token).sub;
+    } catch {
+      return;
+    }
+
+    try {
+      await this.revokeRefreshToken(userId, token);
+    } catch (error) {
+      this.logger.error(
+        `로그아웃 토큰 폐기 실패 (userId=${userId})`,
+        error instanceof Error ? error.stack : String(error),
+      );
+      Sentry.captureException(error);
+    }
+  }
+
   async revokeAllRefreshTokens(userId: string): Promise<void> {
     await this.prisma.refreshToken.updateMany({
       where: { userId, revokedAt: null },

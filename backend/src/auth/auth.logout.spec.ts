@@ -12,7 +12,7 @@ import { UserService } from '../user/user.service';
  */
 describe('AuthController 로그아웃', () => {
   const LOGOUT_PATH = '/api/auth/refresh/logout';
-  const revokeRefreshToken = jest.fn();
+  const revokeOnLogout = jest.fn();
   let app: INestApplication;
   let baseUrl: string;
 
@@ -26,8 +26,7 @@ describe('AuthController 로그아웃', () => {
           useValue: {
             createTokens: () => ({ accessToken: 'a', refreshToken: 'r' }),
             storeRefreshToken: jest.fn(),
-            verifyRefreshToken: () => ({ sub: 'user-1' }),
-            revokeRefreshToken,
+            revokeOnLogout,
           },
         },
         {
@@ -60,6 +59,6 @@ describe('AuthController 로그아웃', () => {
       headers: { Cookie: 'refresh_token=r' },
     });
     expect(res.status).toBe(200);
-    expect(revokeRefreshToken).toHaveBeenCalledWith('user-1', 'r');
+    expect(revokeOnLogout).toHaveBeenCalledWith('r');
   });
 });

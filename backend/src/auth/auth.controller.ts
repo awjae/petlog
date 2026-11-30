@@ -142,14 +142,7 @@ export class AuthController {
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const rawToken = req.cookies?.[REFRESH_COOKIE] as string | undefined;
 
-    if (rawToken) {
-      try {
-        const payload = this.authService.verifyRefreshToken(rawToken);
-        await this.authService.revokeRefreshToken(payload.sub, rawToken);
-      } catch {
-        // 만료된 토큰이어도 쿠키는 삭제
-      }
-    }
+    if (rawToken) await this.authService.revokeOnLogout(rawToken);
 
     res.clearCookie(ACCESS_COOKIE, accessCookieOptions);
     res.clearCookie(REFRESH_COOKIE, refreshCookieOptions);
