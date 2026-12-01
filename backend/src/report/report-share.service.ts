@@ -76,10 +76,27 @@ export class ReportShareService {
   async getPublicReport(shareToken: string): Promise<PublicSharedReport | null> {
     const share = await this.prisma.reportShare.findUnique({
       where: { shareToken },
-      include: { report: { include: { pet: { select: { name: true } } } } },
+      include: {
+        report: {
+          include: {
+            pet: {
+              select: {
+                name: true,
+                deletedAt: true,
+                user: { select: { deletionRequestedAt: true, anonymizedAt: true } },
+              },
+            },
+          },
+        },
+      },
     });
 
     if (!share || !share.isActive) return null;
+
+    // 삭제한 반려동물·탈퇴 요청한 계정의 리포트는 공유를 끄지 않았어도 숨긴다. soft delete 확장은
+    // include 안의 관계에는 적용되지 않는다. 공유 설정은 두었으므로 계정을 복구하면 다시 열린다.
+    const { pet } = share.report;
+    if (pet.deletedAt || pet.user.deletionRequestedAt || pet.user.anonymizedAt) return null;
 
     const { report } = share;
 
