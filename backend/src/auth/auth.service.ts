@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { createHash, randomBytes } from 'crypto';
+import { createHash, randomBytes, randomUUID } from 'crypto';
 import * as Sentry from '@sentry/node';
 import {
   buildResetPasswordEmailHtml,
@@ -61,6 +61,8 @@ export class AuthService {
     const refreshToken = this.jwtService.sign(payload, {
       secret: this.config.getOrThrow('REFRESH_TOKEN_SECRET'),
       expiresIn: this.config.get('REFRESH_TOKEN_EXPIRES_IN', '30d'),
+      // iat가 초 단위라 jti가 없으면 같은 초에 발급한 토큰이 똑같아져 token_hash unique에 걸린다.
+      jwtid: randomUUID(),
     });
 
     return { accessToken, refreshToken };
