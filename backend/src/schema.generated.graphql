@@ -194,6 +194,7 @@ type Mutation {
   setReportShareIncludeConcerns(includeConcerns: Boolean!, reportId: ID!): ReportShareSettings!
   startReportShare(reportId: ID!): ReportShareSettings!
   stopReportShare(reportId: ID!): ReportShareSettings!
+  unregisterPushToken(token: String!): Boolean!
   updateAppointment(id: ID!, input: UpdateAppointmentInput!): Appointment!
   updateHealthRecord(id: ID!, input: UpdateHealthRecordInput!): HealthRecord!
   updateMarketingConsent(agreed: Boolean!): ConsentStatus!

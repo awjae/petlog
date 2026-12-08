@@ -17,6 +17,19 @@ export const REGISTER_PUSH_TOKEN_MUTATION: TypedDocumentNode<
   }
 `;
 
+interface UnregisterPushTokenData {
+  unregisterPushToken: boolean;
+}
+
+export const UNREGISTER_PUSH_TOKEN_MUTATION: TypedDocumentNode<
+  UnregisterPushTokenData,
+  RegisterPushTokenVariables
+> = gql`
+  mutation UnregisterPushToken($token: String!) {
+    unregisterPushToken(token: $token)
+  }
+`;
+
 interface SendTestPushNotificationData {
   sendTestPushNotification: boolean;
 }

@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation } from '@apollo/client/react';
 import { REGISTER_PUSH_TOKEN_MUTATION } from '../api/notification.api';
+import { PUSH_TOKEN_STORAGE_KEY } from './useUnregisterPushToken';
 
 /**
  * 네이티브 앱(Capacitor)에서 푸시 알림 권한을 요청하고, 발급받은 FCM/APNS 토큰을
@@ -49,6 +50,8 @@ export function usePushNotificationRegistration(enabled: boolean): void {
 
       // register() 호출 전에 리스너를 먼저 등록해야 registration 이벤트를 놓치지 않는다.
       const registrationHandle = await PushNotifications.addListener('registration', (token) => {
+        // 로그아웃할 때 이 기기의 토큰을 해제할 수 있게 남긴다.
+        localStorage.setItem(PUSH_TOKEN_STORAGE_KEY, token.value);
         registerPushTokenRef.current({ variables: { token: token.value } }).catch(() => {});
       });
 
