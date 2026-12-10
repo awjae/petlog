@@ -418,7 +418,7 @@ export class NotificationService {
 
     const pets = await this.prisma.pet.findMany({
       where: { deletedAt: null, user: ACTIVE_USER },
-      select: { id: true, name: true, userId: true },
+      select: { id: true, name: true, userId: true, createdAt: true },
     });
 
     let sentCount = 0;
@@ -431,7 +431,9 @@ export class NotificationService {
       });
       const lastRecordedAt = latestRecord?.recordedAt ?? null;
 
-      if (lastRecordedAt && lastRecordedAt > sevenDaysAgo) continue;
+      // 기록이 한 건도 없는 pet은 등록일을 기준으로 7일을 센다. 안 그러면 어제 등록한
+      // pet에게 "최근 7일간 기록이 없어요"가 다음 날 아침에 간다.
+      if ((lastRecordedAt ?? pet.createdAt) > sevenDaysAgo) continue;
 
       const preference = await this.getPreference(pet.userId);
       if (!preference.weeklyCheckinEnabled) continue;
