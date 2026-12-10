@@ -1,9 +1,12 @@
 import { NotFoundException } from '@nestjs/common';
+import * as Sentry from '@sentry/node';
 import { ReportGeneratedBy, ReportStatus, Species } from '@prisma/client';
 import { ReportService } from './report.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { PetService } from '../pet/pet.service';
 import type { HealthReportGenerator } from '../ai/health-report-generator.interface';
+
+jest.mock('@sentry/node', () => ({ captureException: jest.fn() }));
 
 const USER_ID = 'user-1';
 const PET_ID = 'pet-1';
@@ -348,6 +351,30 @@ describe('ReportService', () => {
         where: { id: 'report-1' },
         data: { status: ReportStatus.failed, failedReason: 'AI 호출 실패' },
       });
+    });
+
+    it('생성이 실패하면 Sentry에 보고한다', async () => {
+      const error = new Error('AI 호출 실패');
+      generator.generate.mockRejectedValue(error);
+
+      await service.generateReport(USER_ID, PET_ID, new Date(2024, 0, 1), new Date(2024, 0, 7));
+      await flushPromises();
+
+      expect(Sentry.captureException).toHaveBeenCalledWith(error);
+    });
+
+    it('실패 상태를 저장하다 DB 오류가 나도 예외를 밖으로 던지지 않는다', async () => {
+      generator.generate.mockRejectedValue(new Error('AI 호출 실패'));
+      prisma.report.update.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('db down'));
+      const unhandled = jest.fn();
+      process.on('unhandledRejection', unhandled);
+
+      await service.generateReport(USER_ID, PET_ID, new Date(2024, 0, 1), new Date(2024, 0, 7));
+      await flushPromises();
+      await new Promise((resolve) => setImmediate(resolve));
+      process.off('unhandledRejection', unhandled);
+
+      expect(unhandled).not.toHaveBeenCalled();
     });
   });
 
