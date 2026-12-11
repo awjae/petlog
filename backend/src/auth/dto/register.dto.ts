@@ -1,5 +1,6 @@
 import {
   IsBoolean,
+  IsDefined,
   IsEmail,
   IsString,
   IsOptional,
@@ -64,6 +65,8 @@ export class RegisterDto {
   name?: string;
 
   @ApiProperty({ type: ConsentsDto, description: '회원가입 동의 항목' })
+  // ValidateNested만으로는 값이 아예 없을 때 통과해, 서비스가 undefined.termsOfService를 읽다 500이 난다.
+  @IsDefined()
   @ValidateNested()
   @Type(() => ConsentsDto)
   consents!: ConsentsDto;
