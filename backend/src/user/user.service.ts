@@ -42,8 +42,11 @@ export class UserService {
     return this.prisma.user.findUnique({ where: { id } });
   }
 
+  // 이메일은 대소문자를 구분하지 않고 찾는다. unique 인덱스는 대소문자를 구분하므로
+  // findUnique로 찾으면 Foo@x.com으로 가입한 사람이 foo@x.com으로 로그인하지 못하고,
+  // 같은 주소로 계정이 둘 만들어진다.
   async findByEmail(email: string): Promise<PrismaUser | null> {
-    return this.prisma.user.findUnique({ where: { email } });
+    return this.prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } });
   }
 
   // 회원가입. User 생성과 동의 이력 3건 기록을 하나의 트랜잭션으로 묶어 원자적으로 처리한다 —

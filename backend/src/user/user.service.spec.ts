@@ -9,7 +9,7 @@ const AGREED_ALL = { termsOfService: true, privacyPolicy: true, marketingNotific
 describe('UserService', () => {
   let service: UserService;
   let prisma: {
-    user: { findUnique: jest.Mock };
+    user: { findFirst: jest.Mock };
     pet: { findMany: jest.Mock };
     healthRecord: { findMany: jest.Mock };
     $transaction: jest.Mock;
@@ -21,7 +21,7 @@ describe('UserService', () => {
     txUserCreate = jest.fn().mockResolvedValue({ id: 'user-1', email: 'new@petlog.test' });
 
     prisma = {
-      user: { findUnique: jest.fn().mockResolvedValue(null) },
+      user: { findFirst: jest.fn().mockResolvedValue(null) },
       pet: { findMany: jest.fn().mockResolvedValue([{ id: 'pet-1' }]) },
       healthRecord: { findMany: jest.fn().mockResolvedValue([]) },
       // 실제 Prisma의 $transaction처럼 콜백에 tx 클라이언트를 전달해 실행한다.
@@ -37,9 +37,19 @@ describe('UserService', () => {
     );
   });
 
+  describe('findByEmail', () => {
+    it('대소문자를 구분하지 않고 찾는다', async () => {
+      await service.findByEmail('Foo@Petlog.test');
+
+      expect(prisma.user.findFirst).toHaveBeenCalledWith({
+        where: { email: { equals: 'Foo@Petlog.test', mode: 'insensitive' } },
+      });
+    });
+  });
+
   describe('create', () => {
     it('이미 사용 중인 이메일이면 ConflictException을 던지고 트랜잭션을 시작하지 않는다', async () => {
-      prisma.user.findUnique.mockResolvedValue({ id: 'existing' });
+      prisma.user.findFirst.mockResolvedValue({ id: 'existing' });
 
       await expect(
         service.create('dup@petlog.test', 'password123', undefined, AGREED_ALL, {}),
