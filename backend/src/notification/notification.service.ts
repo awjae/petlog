@@ -431,9 +431,11 @@ export class NotificationService {
       });
       const lastRecordedAt = latestRecord?.recordedAt ?? null;
 
-      // 기록이 한 건도 없는 pet은 등록일을 기준으로 7일을 센다. 안 그러면 어제 등록한
-      // pet에게 "최근 7일간 기록이 없어요"가 다음 날 아침에 간다.
-      if ((lastRecordedAt ?? pet.createdAt) > sevenDaysAgo) continue;
+      // 등록일과 마지막 기록일 중 늦은 쪽부터 7일을 센다. 기록이 없는 pet뿐 아니라 등록하면서
+      // 날짜를 과거로 남긴 기록만 있는 pet도 다음 날 아침에 "기록이 없어요"를 받지 않게 한다.
+      const baseline =
+        lastRecordedAt && lastRecordedAt > pet.createdAt ? lastRecordedAt : pet.createdAt;
+      if (baseline > sevenDaysAgo) continue;
 
       const preference = await this.getPreference(pet.userId);
       if (!preference.weeklyCheckinEnabled) continue;
