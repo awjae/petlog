@@ -418,7 +418,7 @@ export class NotificationService {
 
     const pets = await this.prisma.pet.findMany({
       where: { deletedAt: null, user: ACTIVE_USER },
-      select: { id: true, name: true, userId: true },
+      select: { id: true, name: true, userId: true, createdAt: true },
     });
 
     let sentCount = 0;
@@ -431,7 +431,11 @@ export class NotificationService {
       });
       const lastRecordedAt = latestRecord?.recordedAt ?? null;
 
-      if (lastRecordedAt && lastRecordedAt > sevenDaysAgo) continue;
+      // 등록일과 마지막 기록일 중 늦은 쪽부터 7일을 센다. 기록이 없는 pet뿐 아니라 등록하면서
+      // 날짜를 과거로 남긴 기록만 있는 pet도 다음 날 아침에 "기록이 없어요"를 받지 않게 한다.
+      const baseline =
+        lastRecordedAt && lastRecordedAt > pet.createdAt ? lastRecordedAt : pet.createdAt;
+      if (baseline > sevenDaysAgo) continue;
 
       const preference = await this.getPreference(pet.userId);
       if (!preference.weeklyCheckinEnabled) continue;
