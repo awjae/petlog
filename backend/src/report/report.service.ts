@@ -1,4 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import * as Sentry from '@sentry/node';
 import { GraphQLError } from 'graphql';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { findOwnedOrThrow } from '../common/ownership';
@@ -21,6 +22,8 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class ReportService {
+  private readonly logger = new Logger(ReportService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly petService: PetService,
@@ -215,11 +218,25 @@ export class ReportService {
         },
       });
     } catch (err) {
+      // 사용자에게는 failedReason을 카테고리로만 보여주므로, 여기서 남기지 않으면 AI 호출이
+      // 계속 실패해도(키 누락·한도 초과 등) 운영자는 알 수 없다.
+      this.logger.error(
+        `리포트 생성 실패 (reportId=${reportId})`,
+        err instanceof Error ? err.stack : String(err),
+      );
+      Sentry.captureException(err);
+
       const reason = err instanceof Error ? err.message : 'Unknown error during generation';
-      await this.prisma.report.update({
-        where: { id: reportId },
-        data: { status: ReportStatus.failed, failedReason: reason },
-      });
+      // fire-and-forget이라 여기서 던지면 unhandledRejection이 된다. 실패 표시를 못 남겨도
+      // 5분 뒤 cleanupStaleReports가 정리한다.
+      try {
+        await this.prisma.report.update({
+          where: { id: reportId },
+          data: { status: ReportStatus.failed, failedReason: reason },
+        });
+      } catch (updateErr) {
+        this.logger.error(`리포트 실패 상태 저장 실패 (reportId=${reportId})`, String(updateErr));
+      }
     }
   }
 
